@@ -1,0 +1,20 @@
+{
+  "name": "萌寵學園郵箱 · PawMail Academy",
+  "short_name": "萌寵郵箱",
+  "description": "將你嘅 Microsoft Outlook 電郵擬人化成可愛動物校園同學，新郵件即刻彈出通知！",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdf9f2",
+  "theme_color": "#d97736",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
