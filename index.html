@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="zh-HK" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="萌寵學園郵箱：將你嘅 Microsoft Outlook 電郵擬人化成可愛動物校園同學，新郵件即刻喺課室畫面彈出通知！" />
+  <meta name="theme-color" content="#d97736" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="萌寵郵箱" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>萌寵學園郵箱 · PawMail Academy (Outlook 擬人化)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root, html.light {
+      --background: #fdf9f2;
+      --card: #ffffff;
+      --border: #e8dccb;
+      --foreground: #2e241b;
+      --muted-foreground: #7a6855;
+      --placeholder: #a49482;
+      --primary: #d97736;
+      --primary-foreground: #ffffff;
+      --secondary: #f5ecdf;
+      --secondary-foreground: #4a3a2a;
+      --link: #c45d1f;
+    }
+    html.dark {
+      --background: #1b1824;
+      --card: #242030;
+      --border: #3a334a;
+      --foreground: #f6efe6;
+      --muted-foreground: #b4a7ba;
+      --placeholder: #81748a;
+      --primary: #f09551;
+      --primary-foreground: #1b1410;
+      --secondary: #312a40;
+      --secondary-foreground: #f0e4d6;
+      --link: #ffb378;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes excitedJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      25% { transform: translateY(-11px) scale(1.05, 0.96); }
+      50% { transform: translateY(-2px) scale(0.97, 1.04); }
+      75% { transform: translateY(-7px) scale(1.03, 0.98); }
+    }
+    @keyframes bubblePop {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); }
+      65% { opacity: 1; transform: translate(-50%, -3px) scale(1.04); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    @keyframes blinkEyes {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+    @keyframes earWiggle {
+      0%, 88%, 100% { transform: rotate(0deg); }
+      92% { transform: rotate(-6deg); }
+      96% { transform: rotate(5deg); }
+    }
+    @keyframes petalDrift {
+      0% { transform: translate(0, -10px) rotate(0deg); opacity: 0; }
+      15% { opacity: 0.8; }
+      85% { opacity: 0.7; }
+      100% { transform: translate(45px, 160px) rotate(220deg); opacity: 0; }
+    }
+    @keyframes toastSlideIn {
+      0% { opacity: 0; transform: translateY(-14px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes bellRing {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(15deg); }
+      40% { transform: rotate(-14deg); }
+      60% { transform: rotate(10deg); }
+      80% { transform: rotate(-8deg); }
+    }
+    @keyframes sparkleTwinkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    .anim-idle { animation: floatSlow 3.4s ease-in-out infinite; }
+    .anim-excited { animation: excitedJump 1.15s ease-in-out infinite; }
+    .anim-bubble { animation: bubblePop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-blink { transform-box: fill-box; transform-origin: center; animation: blinkEyes 4.6s infinite; }
+    .anim-ear { transform-box: fill-box; transform-origin: bottom center; animation: earWiggle 5.2s infinite; }
+    .anim-toast { animation: toastSlideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-bell { animation: bellRing 0.7s ease-in-out; }
+    .anim-sparkle { animation: sparkleTwinkle 1.6s ease-in-out infinite; }
+
+    .classroom-stage {
+      background: linear-gradient(180deg, #fff8eb 0%, #fef0d7 58%, #f3d5a5 58%, #e8c088 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    html.dark .classroom-stage {
+      background: linear-gradient(180deg, #272235 0%, #34293d 58%, #47352c 58%, #3a2a22 100%);
+    }
+    .classroom-floor-lines {
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(139, 90, 43, 0.08) 0px,
+        rgba(139, 90, 43, 0.08) 1px,
+        transparent 1px,
+        transparent 64px
+      );
+    }
+    .chalkboard-surface {
+      background: linear-gradient(160deg, #2d5a43 0%, #234734 100%);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.28), 0 6px 14px rgba(72, 42, 18, 0.18);
+      border: 6px solid #b57c47;
+    }
+    .school-window {
+      background: linear-gradient(180deg, #bde7ff 0%, #eaf7ff 70%, #d8f2c9 100%);
+      border: 4px solid #c9925a;
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.7);
+    }
+    html.dark .school-window {
+      background: linear-gradient(180deg, #312d5e 0%, #6b4b72 58%, #d9826c 100%);
+      border-color: #7c5434;
+      box-shadow: inset 0 0 14px rgba(255, 198, 130, 0.25);
+    }
+    .wood-desk {
+      background: linear-gradient(180deg, #deb078 0%, #c89154 100%);
+      border: 2px solid #9d6b37;
+      box-shadow: 0 4px 0 #8a5b2b, 0 8px 14px rgba(60, 35, 10, 0.16);
+    }
+    html.dark .wood-desk {
+      background: linear-gradient(180deg, #9f7045 0%, #805631 100%);
+      border-color: #5e3d1e;
+      box-shadow: 0 4px 0 #4d3117, 0 8px 16px rgba(0, 0, 0, 0.35);
+    }
+    .speech-bubble {
+      background: #fffdf9;
+      color: #2c241e;
+      border: 2px solid #e6b88a;
+      box-shadow: 0 8px 20px rgba(85, 50, 15, 0.16);
+    }
+    .speech-bubble-urgent {
+      background: #fff5f5;
+      color: #4a151b;
+      border: 2px solid #f06a6a;
+      box-shadow: 0 8px 22px rgba(220, 50, 50, 0.22);
+    }
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 12px;
+      height: 12px;
+      background: inherit;
+      border-right: 2px solid #e6b88a;
+      border-bottom: 2px solid #e6b88a;
+    }
+    .speech-bubble-urgent::after {
+      border-right-color: #f06a6a;
+      border-bottom-color: #f06a6a;
+    }
+    .petal {
+      position: absolute;
+      width: 10px;
+      height: 7px;
+      border-radius: 70% 30% 70% 30%;
+      background: #ffb7c5;
+      pointer-events: none;
+      animation: petalDrift 7s linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+
+  <!-- Live Notification Toast Stack -->
+  <div id="toastStack" class="fixed top-3 right-3 z-50 flex flex-col gap-2 max-w-[340px] w-[calc(100vw-24px)] pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[var(--card)]/95 backdrop-blur border-b border-[var(--border)] px-3 sm:px-5 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-100/90 border border-amber-300/80 flex items-center justify-center shrink-0 text-lg shadow-sm" aria-hidden="true">🏫</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">萌寵學園郵箱</h1>
+            <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] shrink-0">
+              <span id="connectionDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span id="connectionLabel">Demo 課室</span>
+            </span>
+          </div>
+          <p id="accountSubtitle" class="text-xs text-[var(--muted-foreground)] truncate">將 Outlook 寄件人變成可愛動物師生，新郵件即刻彈出通知</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button id="btnSimulate" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition cursor-pointer">
+          <span>✉️</span>
+          <span>模擬新郵件</span>
+        </button>
+        <button id="btnOutlookConnect" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 shadow-sm transition cursor-pointer">
+          <span>🔗</span>
+          <span id="btnOutlookConnectText">連接 Outlook</span>
+        </button>
+        <button id="btnRefresh" type="button" title="立即檢查新郵件" class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs transition cursor-pointer">🔄</button>
+        <button id="btnSound" type="button" title="開關上課鐘聲通知" class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs transition cursor-pointer">🔔</button>
+        <button id="btnTheme" type="button" title="切換日間／黃昏課室" class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs transition cursor-pointer">☀️</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile View Switcher -->
+  <div class="lg:hidden border-b border-[var(--border)] bg-[var(--card)] px-3 py-1.5 flex items-center gap-2 overflow-x-auto whitespace-nowrap">
+    <button data-mobile-tab="classroom" class="mobile-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">🏫 萌寵課室</button>
+    <button data-mobile-tab="inbox" class="mobile-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">📬 收件箱 (<span id="mobileUnreadCount">0</span>)</button>
+    <button data-mobile-tab="roster" class="mobile-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">🐾 動物同學錄</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <section id="panelClassroom" class="lg:col-span-8 flex flex-col gap-3 min-w-0">
+      <div class="rounded-2xl border border-[var(--border)] shadow-sm overflow-hidden bg-[var(--card)]">
+        <div class="classroom-stage p-3 sm:p-5 min-h-[480px] sm:min-h-[550px] flex flex-col justify-between">
+          <div class="classroom-floor-lines absolute inset-x-0 bottom-0 h-[42%] pointer-events-none"></div>
+          <div class="petal" style="left: 12%; top: 10%; animation-delay: 0s;"></div>
+          <div class="petal" style="left: 78%; top: 6%; animation-delay: 2.3s;"></div>
+          <div class="petal" style="left: 48%; top: 14%; animation-delay: 4.5s;"></div>
+
+          <div class="relative z-10 grid grid-cols-12 gap-2 sm:gap-3 items-center mb-5">
+            <div class="hidden sm:grid col-span-3 h-24 school-window rounded-xl grid-cols-2 grid-rows-2 p-1 gap-1 relative overflow-hidden">
+              <div class="border border-white/50 rounded-sm"></div>
+              <div class="border border-white/50 rounded-sm"></div>
+              <div class="border border-white/50 rounded-sm"></div>
+              <div class="border border-white/50 rounded-sm"></div>
+              <div class="absolute -bottom-1 left-2 text-base pointer-events-none">🌸</div>
+            </div>
+
+            <div class="col-span-12 sm:col-span-6 chalkboard-surface rounded-xl px-3.5 py-2.5 text-center text-white relative">
+              <div class="flex items-center justify-between text-xs text-emerald-100/85 mb-1">
+                <span id="schoolClock">09:00</span>
+                <span class="font-semibold tracking-wide">🐾 萌寵學園 3年A班</span>
+                <span id="chalkUnreadBadge" class="px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/50 text-amber-100 font-semibold">未讀 0</span>
+              </div>
+              <p id="chalkboardHeadline" class="text-xs sm:text-sm font-medium text-white/95 truncate">
+                歡迎返學！有新 Outlook 電郵時，動物同學會舉手通知你～
+              </p>
+              <div class="flex justify-center gap-3 mt-1.5 opacity-80">
+                <span class="w-6 h-1 rounded-full bg-white/85"></span>
+                <span class="w-4 h-1 rounded-full bg-amber-200/85"></span>
+                <span class="w-5 h-1 rounded-full bg-pink-200/85"></span>
+              </div>
+            </div>
+
+            <div class="hidden sm:grid col-span-3 h-24 school-window rounded-xl grid-cols-2 grid-rows-2 p-1 gap-1 relative overflow-hidden">
+              <div class="border border-white/50 rounded-sm"></div>
+              <div class="border border-white/50 rounded-sm"></div>
+              <div class="border border-white/50 rounded-sm"></div>
+              <div class="border border-white/50 rounded-sm"></div>
+              <div class="absolute top-1.5 right-2.5 text-sm pointer-events-none">☀️</div>
+            </div>
+          </div>
+
+          <div id="classroomGrid" class="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-7 pt-10 pb-2"></div>
+        </div>
+
+        <div class="px-4 py-2.5 bg-[var(--card)] border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-[var(--muted-foreground)]">💡 撳任何一隻動物同學可以睇佢寄嚟嘅信，或者幫佢換動物造型！</span>
+          <div class="flex items-center gap-2">
+            <button id="btnMarkAllRead" type="button" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-medium transition cursor-pointer">全部標為已讀</button>
+            <button id="btnAddDemoUrgent" type="button" class="px-2.5 py-1 rounded-md border border-rose-300/70 text-rose-600 hover:bg-rose-500/10 text-xs font-medium transition cursor-pointer">⚡ 模擬緊急郵件</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside id="panelSidebar" class="lg:col-span-4 flex flex-col gap-3 min-w-0">
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-sm overflow-hidden flex flex-col">
+        <div class="flex border-b border-[var(--border)] p-1.5 gap-1 bg-[var(--secondary)]/40">
+          <button id="tabInbox" type="button" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-sm transition cursor-pointer">
+            📬 最新紙仔 (<span id="sidebarUnreadCount">0</span>)
+          </button>
+          <button id="tabRoster" type="button" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
+            🐾 同學錄與造型
+          </button>
+        </div>
+        <div class="p-3 border-b border-[var(--border)] flex items-center gap-2">
+          <input id="searchInput" type="search" placeholder="搜尋寄件人、主旨或內容..." class="flex-1 min-w-0 px-3 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+          <select id="filterRead" class="px-2 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+            <option value="all">全部</option>
+            <option value="unread">只看未讀</option>
+          </select>
+        </div>
+        <div id="inboxListView" class="divide-y divide-[var(--border)] max-h-[500px] overflow-y-auto"></div>
+        <div id="rosterListView" class="hidden divide-y divide-[var(--border)] max-h-[500px] overflow-y-auto"></div>
+      </div>
+
+      <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 text-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold flex items-center gap-1.5"><span>📮</span> Outlook 連線狀態</span>
+          <span id="pollStatusText" class="text-[var(--muted-foreground)]">未連接</span>
+        </div>
+        <p id="outlookHintText" class="text-[var(--muted-foreground)] leading-relaxed">
+          按上方「連接 Outlook」即可透過 Microsoft Graph OAuth 2.0 連接你嘅真實 Outlook / Hotmail / Microsoft 365 收件箱！
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal 1: Character & Email Detail Drawer -->
+  <div id="detailModal" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full sm:max-w-xl sm:rounded-2xl rounded-t-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-[var(--border)] flex items-center justify-between gap-3 bg-[var(--secondary)]/35">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="detailAvatar" class="w-14 h-14 rounded-2xl bg-amber-100/80 border border-amber-300/70 flex items-center justify-center shrink-0 overflow-hidden"></div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="detailName" class="text-sm sm:text-base font-bold truncate"></h2>
+              <span id="detailRoleBadge" class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-500/15 text-amber-700 border border-amber-500/30"></span>
+            </div>
+            <p id="detailEmail" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnCustomizeChar" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer">🎨 換造型</button>
+          <button id="btnCloseDetail" type="button" class="w-8 h-8 rounded-lg hover:bg-[var(--secondary)] flex items-center justify-center text-sm cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <div id="customizerPanel" class="hidden p-4 border-b border-[var(--border)] bg-[var(--background)] space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold">自訂呢位寄件人嘅動物同學造型</span>
+          <button id="btnCancelCustom" type="button" class="text-xs text-[var(--muted-foreground)] hover:underline cursor-pointer">收起</button>
+        </div>
+        <div id="speciesPicker" class="grid grid-cols-4 gap-2"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label class="text-xs space-y-1 block">
+            <span class="text-[var(--muted-foreground)]">暱稱 / 稱呼</span>
+            <input id="customNickname" type="text" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs" />
+          </label>
+          <label class="text-xs space-y-1 block">
+            <span class="text-[var(--muted-foreground)]">校園職位</span>
+            <select id="customRole" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs"></select>
+          </label>
+        </div>
+        <div class="flex justify-end">
+          <button id="btnSaveCustom" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">儲存造型</button>
+        </div>
+      </div>
+
+      <div id="detailEmailsBody" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Microsoft Outlook Connection Wizard -->
+  <div id="outlookModal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-[var(--border)] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📮</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">連接你嘅 Microsoft Outlook</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">支援個人 Outlook.com / Hotmail 及公司／學校 Microsoft 365</p>
+          </div>
+        </div>
+        <button id="btnCloseOutlook" type="button" class="w-8 h-8 rounded-lg hover:bg-[var(--secondary)] flex items-center justify-center text-sm cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex border-b border-[var(--border)] px-4 pt-2 gap-2 bg-[var(--secondary)]/30">
+        <button data-ol-tab="oauth" class="ol-tab-btn pb-2 px-2 text-xs font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)] cursor-pointer">OAuth 2.0 正式登入</button>
+        <button data-ol-tab="token" class="ol-tab-btn pb-2 px-2 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] cursor-pointer">快速 Token 測試</button>
+        <button data-ol-tab="settings" class="ol-tab-btn pb-2 px-2 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] cursor-pointer">同步與通知設定</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 text-xs flex-1">
+        <div id="olPaneOauth" class="space-y-3">
+          <div class="p-3 rounded-xl bg-[var(--secondary)]/50 border border-[var(--border)] space-y-1.5">
+            <p class="font-semibold">📋 免費設定步驟（只需 2 分鐘，一次過設定）</p>
+            <ol class="list-decimal list-inside space-y-1 text-[var(--muted-foreground)] leading-relaxed">
+              <li>開啟 <a href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener" class="underline text-[var(--link)]">Azure Portal → App registrations → New registration</a></li>
+              <li>Account types 選 <strong>「任何組織目錄和個人 Microsoft 帳戶」</strong></li>
+              <li>Redirect URI 選 <strong>Single-page application (SPA)</strong>，貼上下方網址：</li>
+            </ol>
+            <div class="flex items-center gap-1.5 pt-1">
+              <input id="redirectUriDisplay" type="text" readonly class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs" />
+              <button id="btnCopyRedirect" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] font-medium shrink-0 cursor-pointer">複製</button>
+            </div>
+            <p class="text-[var(--muted-foreground)] pt-1">4. 建立後複製 <strong>Application (client) ID</strong> 貼落下面，撳「使用 Microsoft 登入」就完成！</p>
+          </div>
+
+          <div class="space-y-2.5">
+            <label class="block space-y-1">
+              <span class="font-medium">Application (Client) ID</span>
+              <input id="inputClientId" type="text" placeholder="例如：12345678-abcd-efgh-ijkl-1234567890ab" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs" />
+            </label>
+            <label class="block space-y-1">
+              <span class="font-medium">帳戶類型 (Tenant)</span>
+              <select id="inputTenant" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+                <option value="common">所有 Microsoft 帳戶（個人 Outlook/Hotmail + 公司/學校 M365）</option>
+                <option value="consumers">只限個人帳戶（Outlook.com / Hotmail / Live）</option>
+                <option value="organizations">只限公司或學校帳戶（Microsoft 365）</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="btnStartOAuth" type="button" class="flex-1 py-2 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition cursor-pointer">
+              🔐 使用 Microsoft 帳號登入 Outlook
+            </button>
+            <button id="btnDisconnectOutlook" type="button" class="hidden py-2 px-3 rounded-xl border border-rose-400/50 text-rose-600 hover:bg-rose-500/10 font-medium cursor-pointer">中斷連線</button>
+          </div>
+          <p id="oauthErrorMsg" class="hidden text-rose-600 font-medium"></p>
+        </div>
+
+        <div id="olPaneToken" class="hidden space-y-3">
+          <div class="p-3 rounded-xl bg-[var(--secondary)]/50 border border-[var(--border)] space-y-1.5 leading-relaxed">
+            <p class="font-semibold">⚡ 免開 Azure App 快速測試（15 秒連真 Outlook）</p>
+            <ol class="list-decimal list-inside space-y-1 text-[var(--muted-foreground)]">
+              <li>瀏覽 <a href="https://developer.microsoft.com/graph/graph-explorer" target="_blank" rel="noopener" class="underline text-[var(--link)]">Microsoft Graph Explorer</a> 並登入你嘅 Outlook</li>
+              <li>喺查詢欄揀 <strong>Mail → my mail</strong>（並同意 <code class="px-1 rounded bg-[var(--card)]">Mail.Read</code> 權限）</li>
+              <li>喺下方分頁撳 <strong>Access token</strong>，複製成串 Token 貼落下面：</li>
+            </ol>
+          </div>
+          <label class="block space-y-1">
+            <span class="font-medium">Microsoft Graph Access Token</span>
+            <textarea id="inputManualToken" rows="3" placeholder="eyJ0eXAiOiJKV1QiLCJhbGci..." class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-xs"></textarea>
+          </label>
+          <button id="btnConnectToken" type="button" class="w-full py-2 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 transition cursor-pointer">
+            🚀 立即同步真實 Outlook 收件箱
+          </button>
+          <p id="tokenErrorMsg" class="hidden text-rose-600 font-medium"></p>
+        </div>
+
+        <div id="olPaneSettings" class="hidden space-y-3">
+          <div class="flex items-center justify-between p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+            <div>
+              <p class="font-semibold">自動檢查新郵件頻率</p>
+              <p class="text-[var(--muted-foreground)]">定時透過 Microsoft Graph 檢查最新收件</p>
+            </div>
+            <select id="inputPollInterval" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+              <option value="15">每 15 秒</option>
+              <option value="30" selected>每 30 秒</option>
+              <option value="60">每 60 秒</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+            <div>
+              <p class="font-semibold">系統桌面通知 (Browser Notification)</p>
+              <p class="text-[var(--muted-foreground)]">即使切去其他分頁，動物同學都會彈通知提醒你</p>
+            </div>
+            <button id="btnRequestNotif" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] font-medium cursor-pointer">開啟通知</button>
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+            <div>
+              <p class="font-semibold">切換回 Demo 校園模擬模式</p>
+              <p class="text-[var(--muted-foreground)]">隨時預覽可愛動物師生互動與模擬來信</p>
+            </div>
+            <button id="btnSwitchDemo" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] font-medium cursor-pointer">切回 Demo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      CUSTOM_CHARS: 'pawmail_custom_chars_v1',
+      OUTLOOK_CFG: 'pawmail_outlook_cfg_v1',
+      OUTLOOK_AUTH: 'pawmail_outlook_auth_v1',
+      PKCE_STATE: 'pawmail_pkce_state_v1',
+      SOUND: 'pawmail_sound_v1',
+      THEME: 'pawmail_theme_v1'
+    };
+
+    const SPECIES = [
+      { id: 'shiba',   name: '柴犬',   defaultRole: '班長',       bg: '#FFF1D6', accent: '#E59A4B' },
+      { id: 'cat',     name: '橘貓',   defaultRole: '班主任',     bg: '#FFE8D6', accent: '#E8834F' },
+      { id: 'bunny',   name: '白兔',   defaultRole: '學習委員',   bg: '#FCE8F3', accent: '#E384B5' },
+      { id: 'bear',    name: '小熊',   defaultRole: '教務主任',   bg: '#EFE2D3', accent: '#A87449' },
+      { id: 'penguin', name: '企鵝',   defaultRole: '電腦學會長', bg: '#E3F2FD', accent: '#4C8AC9' },
+      { id: 'fox',     name: '小狐狸', defaultRole: '學生會會長', bg: '#FFE6DC', accent: '#E66D45' },
+      { id: 'panda',   name: '熊貓',   defaultRole: '圖書管理員', bg: '#E8F5E9', accent: '#4C9A67' },
+      { id: 'hamster', name: '倉鼠',   defaultRole: '同桌小幫手', bg: '#FFF7D6', accent: '#D89B3C' }
+    ];
+
+    const SCHOOL_ROLES = [
+      '班長', '班主任', '學習委員', '教務主任', '電腦學會長',
+      '學生會會長', '圖書管理員', '同桌小幫手', '體育委員', '小賣部老闆', '保健室老師'
+    ];
+
+    function renderAnimalSVG(speciesId, excited = false) {
+      const blinkCls = excited ? '' : 'anim-blink';
+      const earCls = 'anim-ear';
+      const mouthHappy = excited
+        ? '<path d="M44 63 Q50 71 56 63 Z" fill="#E86A7A" stroke="#4A3222" stroke-width="2" stroke-linejoin="round"/>'
+        : '<path d="M45 63 Q50 68 55 63" fill="none" stroke="#4A3222" stroke-width="2.2" stroke-linecap="round"/>';
+      const eyes = excited
+        ? `<path d="M34 52 Q38 46 42 52" fill="none" stroke="#3B271A" stroke-width="3" stroke-linecap="round"/>
+           <path d="M58 52 Q62 46 66 52" fill="none" stroke="#3B271A" stroke-width="3" stroke-linecap="round"/>`
+        : `<g class="${blinkCls}">
+             <circle cx="38" cy="51" r="4.3" fill="#3B271A"/>
+             <circle cx="36.6" cy="49.5" r="1.5" fill="#FFFFFF"/>
+             <circle cx="62" cy="51" r="4.3" fill="#3B271A"/>
+             <circle cx="60.6" cy="49.5" r="1.5" fill="#FFFFFF"/>
+           </g>`;
+      const blush = `<ellipse cx="29" cy="57" rx="5" ry="3" fill="#FF9AA2" opacity="0.72"/>
+                     <ellipse cx="71" cy="57" rx="5" ry="3" fill="#FF9AA2" opacity="0.72"/>`;
+
+      switch (speciesId) {
+        case 'shiba':
+          return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+            <path d="M24 88 Q50 76 76 88 L82 100 L18 100 Z" fill="#3C5A82"/>
+            <path d="M36 81 L50 93 L64 81" fill="#FFFFFF"/>
+            <polygon points="46,85 54,85 50,95" fill="#E05A5A"/>
+            <g class="${earCls}">
+              <polygon points="22,42 18,16 40,28" fill="#E59A4B" stroke="#7A4C20" stroke-width="2.2" stroke-linejoin="round"/>
+              <polygon points="24,36 22,22 35,30" fill="#FFE2C2"/>
+              <polygon points="78,42 82,16 60,28" fill="#E59A4B" stroke="#7A4C20" stroke-width="2.2" stroke-linejoin="round"/>
+              <polygon points="76,36 78,22 65,30" fill="#FFE2C2"/>
+            </g>
+            <ellipse cx="50" cy="54" rx="31" ry="27" fill="#E59A4B" stroke="#7A4C20" stroke-width="2.2"/>
+            <path d="M22 57 Q34 50 50 56 Q66 50 78 57 Q75 79 50 80 Q25 79 22 57 Z" fill="#FFF4E1"/>
+            <ellipse cx="38" cy="42" rx="3.4" ry="2" fill="#FFF4E1"/>
+            <ellipse cx="62" cy="42" rx="3.4" ry="2" fill="#FFF4E1"/>
+            ${eyes}${blush}
+            <ellipse cx="50" cy="57" rx="3.6" ry="2.6" fill="#4A3222"/>
+            ${mouthHappy}
+          </svg>`;
+        case 'cat':
+          return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+            <path d="M24 88 Q50 76 76 88 L82 100 L18 100 Z" fill="#C96452"/>
+            <path d="M38 80 L50 94 L62 80" fill="#FFF8EE"/>
+            <g class="${earCls}">
+              <polygon points="22,43 19,17 41,29" fill="#F4A261" stroke="#7A461F" stroke-width="2.2" stroke-linejoin="round"/>
+              <polygon points="25,37 23,23 36,30" fill="#FFB5BA"/>
+              <polygon points="78,43 81,17 59,29" fill="#F4A261" stroke="#7A461F" stroke-width="2.2" stroke-linejoin="round"/>
+              <polygon points="75,37 77,23 64,30" fill="#FFB5BA"/>
+            </g>
+            <ellipse cx="50" cy="54" rx="31" ry="26" fill="#F4A261" stroke="#7A461F" stroke-width="2.2"/>
+            <path d="M44 30 L45 38 M50 28 L50 38 M56 30 L55 38" stroke="#C56E2F" stroke-width="2.8" stroke-linecap="round"/>
+            <ellipse cx="50" cy="61" rx="16" ry="11" fill="#FFF5E6"/>
+            ${eyes}${blush}
+            <circle cx="38" cy="51" r="8" fill="none" stroke="#5A3E2B" stroke-width="1.8"/>
+            <circle cx="62" cy="51" r="8" fill="none" stroke="#5A3E2B" stroke-width="1.8"/>
+            <line x1="46" y1="51" x2="54" y2="51" stroke="#5A3E2B" stroke-width="1.8"/>
+            <path d="M16 54 L25 56 M16 60 L25 60 M84 54 L75 56 M84 60 L75 60" stroke="#7A461F" stroke-width="1.6" stroke-linecap="round"/>
+            <polygon points="47,57 53,57 50,60" fill="#E87A82"/>
+            ${mouthHappy}
+          </svg>`;
+        case 'bunny':
+          return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+            <path d="M24 88 Q50 77 76 88 L82 100 L18 100 Z" fill="#5D89BA"/>
+            <path d="M35 81 L50 93 L65 81" fill="#FFFFFF"/>
+            <circle cx="50" cy="89" r="3.2" fill="#F6C453"/>
+            <g class="${earCls}">
+              <ellipse cx="36" cy="23" rx="8.5" ry="20" transform="rotate(-10 36 23)" fill="#FFFDF9" stroke="#8C7B75" stroke-width="2.2"/>
+              <ellipse cx="36" cy="24" rx="4.2" ry="13" transform="rotate(-10 36 24)" fill="#FFC2D1"/>
+              <ellipse cx="64" cy="23" rx="8.5" ry="20" transform="rotate(10 64 23)" fill="#FFFDF9" stroke="#8C7B75" stroke-width="2.2"/>
+              <ellipse cx="64" cy="24" rx="4.2" ry="13" transform="rotate(10 64 24)" fill="#FFC2D1"/>
+            </g>
+            <ellipse cx="50" cy="56" rx="30" ry="25" fill="#FFFDF9" stroke="#8C7B75" stroke-width="2.2"/>
+            <polygon points="71,36 73,40 77,40 74,43 75,47 71,44 67,47 68,43 65,40 69,40" fill="#F9C74F" stroke="#C68E17" stroke-width="1"/>
+            ${eyes}${blush}
+            <polygon points="48,57 52,57 50,60" fill="#F28482"/>
+            ${mouthHappy}
+          </svg>`;
+        case 'bear':
+          return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+            <path d="M22 88 Q50 76 78 88 L84 100 L16 100 Z" fill="#465362"/>
+            <path d="M38 80 L50 92 L62 80" fill="#FFFFFF"/>
+            <path d="M44 85 L50 89 L56 85 L50 93 Z" fill="#B5384B"/>
+            <circle cx="26" cy="32" r="10.5" fill="#B37D52" stroke="#634024" stroke-width="2.2"/>
+            <circle cx="26" cy="32" r="5.5" fill="#E6C29F"/>
+            <circle cx="74" cy="32" r="10.5" fill="#B37D52" stroke="#634024" stroke-width="2.2"/>
+            <circle cx="74" cy="32" r="5.5" fill="#E6C29F"/>
+            <ellipse cx="50" cy="54" rx="31" ry="27" fill="#B37D52" stroke="#634024" stroke-width="2.2"/>
+            <ellipse cx="50" cy="61" rx="14" ry="10.5" fill="#F2D7BC"/>
+            ${eyes}${blush}
+            <ellipse cx="50" cy="57" rx="4.2" ry="3" fill="#4A2E1B"/>
+            ${mouthHappy}
+          </svg>`;
+        case 'penguin':
+          return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+            <path d="M22 86 Q50 76 78 86 L82 100 L18 100 Z" fill="#4D7EA8"/>
+            <rect x="27" y="76" width="46" height="9" rx="4.5" fill="#F4B942" stroke="#9A6D14" stroke-width="1.6"/>
+            <ellipse cx="50" cy="52" rx="30" ry="27" fill="#4D7EA8" stroke="#2D4D6B" stroke-width="2.2"/>
+            <path d="M25 56 Q25 38 40 40 Q50 42 50 48 Q50 42 60 40 Q75 38 75 56 Q74 77 50 78 Q26 77 25 56 Z" fill="#FFFFFF"/>
+            <path d="M21 50 Q21 20 50 20 Q79 20 79 50" fill="none" stroke="#E05A5A" stroke-width="3.5"/>
+            <rect x="15" y="45" width="8" height="15" rx="4" fill="#E05A5A"/>
+            <rect x="77" y="45" width="8" height="15" rx="4" fill="#E05A5A"/>
+            ${eyes}${blush}
+            <polygon points="44,57 56,57 50,65" fill="#F7A734" stroke="#B56E12" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>`;
+        case 'fox':
+          return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+            <path d="M23 88 Q50 76 77 88 L82 100 L18 100 Z" fill="#3A7D66"/>
+            <path d="M38 81 L50 93 L62 81" fill="#FFFDF8"/>
+            <polygon points="46,85 54,85 50,94" fill="#F4A261"/>
+            <g class="${earCls}">
+              <polygon points="21,44 15,14 42,29" fill="#EC7A4A" stroke="#7E391B" stroke-width="2.2" stroke-linejoin="round"/>
+              <polygon points="24,38 20,21 35,30" fill="#FFF3E0"/>
+              <polygon points="79,44 85,14 58,29" fill="#EC7A4A" stroke="#7E391B" stroke-width="2.2" stroke-linejoin="round"/>
+              <polygon points="76,38 80,21 65,30" fill="#FFF3E0"/>
+            </g>
+            <ellipse cx="50" cy="54" rx="31" ry="26" fill="#EC7A4A" stroke="#7E391B" stroke-width="2.2"/>
+            <path d="M20 55 Q34 56 50 61 Q66 56 80 55 Q76 79 50 80 Q24 79 20 55 Z" fill="#FFF7EB"/>
+            ${eyes}${blush}
+            <ellipse cx="50" cy="58" rx="3.6" ry="2.6" fill="#3B2418"/>
+            ${mouthHappy}
+          </svg>`;
+        case 'panda':
+          return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+            <path d="M23 88 Q50 76 77 88 L82 100 L18 100 Z" fill="#5E8C61"/>
+            <path d="M38 81 L50 92 L62 81" fill="#FFFFFF"/>
+            <circle cx="25" cy="31" r="10.5" fill="#2F343A"/>
+            <circle cx="75" cy="31" r="10.5" fill="#2F343A"/>
+            <ellipse cx="50" cy="54" rx="31" ry="26" fill="#FFFFFF" stroke="#3E444A" stroke-width="2.2"/>
+            <ellipse cx="37" cy="52" rx="9" ry="7.5" transform="rotate(-14 37 52)" fill="#2F343A"/>
+            <ellipse cx="63" cy="52" rx="9" ry="7.5" transform="rotate(14 63 52)" fill="#2F343A"/>
+            ${excited
+              ? `<path d="M33 52 Q37 47 41 52" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+                 <path d="M59 52 Q63 47 67 52" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>`
+              : `<g class="${blinkCls}">
+                   <circle cx="38" cy="51" r="2.6" fill="#FFFFFF"/>
+                   <circle cx="62" cy="51" r="2.6" fill="#FFFFFF"/>
+                 </g>`}
+            ${blush}
+            <ellipse cx="50" cy="58" rx="3.8" ry="2.6" fill="#2F343A"/>
+            ${mouthHappy}
+          </svg>`;
+        case 'hamster':
+        default:
+          return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+            <path d="M24 88 Q50 77 76 88 L82 100 L18 100 Z" fill="#E89D46"/>
+            <path d="M37 81 L50 92 L63 81" fill="#FFFDF5"/>
+            <circle cx="27" cy="34" r="8.5" fill="#F2C078" stroke="#8C5E2A" stroke-width="2"/>
+            <circle cx="27" cy="34" r="4.5" fill="#FFB8C2"/>
+            <circle cx="73" cy="34" r="8.5" fill="#F2C078" stroke="#8C5E2A" stroke-width="2"/>
+            <circle cx="73" cy="34" r="4.5" fill="#FFB8C2"/>
+            <ellipse cx="50" cy="56" rx="32" ry="25" fill="#F7D59C" stroke="#8C5E2A" stroke-width="2.2"/>
+            <ellipse cx="50" cy="62" rx="22" ry="15" fill="#FFF8EB"/>
+            <path d="M47 31 Q50 26 53 31" fill="none" stroke="#8C5E2A" stroke-width="2" stroke-linecap="round"/>
+            ${eyes}${blush}
+            <polygon points="48,57 52,57 50,59.5" fill="#E8808A"/>
+            ${mouthHappy}
+          </svg>`;
+      }
+    }
+
+    const INITIAL_DEMO_EMAILS = [
+      {
+        id: 'demo-1',
+        fromName: 'Alex Chan',
+        fromEmail: 'alex.chan@company.com',
+        subject: '明天 10:00 產品設計檢討會議議程',
+        preview: 'Hi！聽日開會會睇新版 UI 設計，麻煩你準備埋最新進度表，多謝晒！',
+        body: 'Hi！\n\n聽日朝早 10:00 喺 3 樓會議室開產品設計檢討會，主要會確認 Q1 嘅設計方向同排期。\n麻煩你準備埋最新進度表，如果有任何問題隨時覆呢封信。\n\nBest,\nAlex',
+        receivedAt: new Date(Date.now() - 8 * 60000).toISOString(),
+        isRead: false,
+        importance: 'normal',
+        webLink: ''
+      },
+      {
+        id: 'demo-2',
+        fromName: 'Miss Wong',
+        fromEmail: 'wong.teacher@school.edu.hk',
+        subject: '本週學習進度與溫習筆記已上載',
+        preview: '各位同學，今個星期嘅筆記同練習已經放咗上平台，記得星期五前交功課呀！',
+        body: '各位同學：\n\n今個星期嘅重點筆記同補充練習已經上載完成，大家溫書時記得留意第三章例題。\n功課截止日期係今個星期五下午 5 點，加油呀！\n\nMiss Wong',
+        receivedAt: new Date(Date.now() - 25 * 60000).toISOString(),
+        isRead: false,
+        importance: 'normal',
+        webLink: ''
+      },
+      {
+        id: 'demo-3',
+        fromName: 'Mina Lam',
+        fromEmail: 'mina.lam@studio.hk',
+        subject: '週末去唔去試新開嗰間貓貓 Cafe？',
+        preview: '我見銅鑼灣新開咗間好得意嘅主題 Cafe，星期六下晝得閒一齊去打卡！',
+        body: 'Hey!\n\n我啱啱見到銅鑼灣新開咗間好得意嘅主題 Cafe，啲甜品好似好正！\n你星期六下晝兩點得唔得閒？如果得我即刻幫手 book 枱～\n\nMina',
+        receivedAt: new Date(Date.now() - 62 * 60000).toISOString(),
+        isRead: true,
+        importance: 'normal',
+        webLink: ''
+      },
+      {
+        id: 'demo-4',
+        fromName: 'IT Support',
+        fromEmail: 'helpdesk@outlook-campus.org',
+        subject: '系統安全更新完成通知',
+        preview: '你嘅帳戶安全驗證已經更新，一切運作正常，無需額外操作。',
+        body: '你好，\n\n系統已於今早完成例行安全檢查與憑證更新，目前所有郵件與日曆服務運作正常。\n\nIT 支援部',
+        receivedAt: new Date(Date.now() - 140 * 60000).toISOString(),
+        isRead: true,
+        importance: 'normal',
+        webLink: ''
+      },
+      {
+        id: 'demo-5',
+        fromName: 'Kenji Ho',
+        fromEmail: 'kenji.ho@club.hk',
+        subject: '下個月活動海報初稿請過目',
+        preview: '初稿出咗啦！今次用咗粉彩色校園風，你睇下字體大細啱唔啱心水？',
+        body: 'Hi！\n\n活動海報初稿整好咗，今次用咗溫暖嘅粉彩色校園插畫風格。\n麻煩你睇下標題同日期有冇錯字，OK 嘅話我下星期一就送去印。\n\nKenji',
+        receivedAt: new Date(Date.now() - 210 * 60000).toISOString(),
+        isRead: true,
+        importance: 'normal',
+        webLink: ''
+      }
+    ];
+
+    const SIMULATED_INCOMING_POOL = [
+      { fromName: 'Alex Chan', fromEmail: 'alex.chan@company.com', subject: '剛更新咗會議室連結，請查收！', preview: '頭先漏咗放 Teams 連結，而家補返俾你，陣間見！', importance: 'normal' },
+      { fromName: 'Chloe Cheung', fromEmail: 'chloe.cheung@design.hk', subject: '新插畫角色草圖畫好啦 🎨', preview: '畫咗隻戴眼鏡嘅貓咪老師同柴犬班長，快啲入嚟睇下可唔可愛！', importance: 'normal' },
+      { fromName: 'HR Office', fromEmail: 'hr@company.com', subject: '【重要提醒】本月假期申請截止通知', preview: '提提你今個星期五前要喺系統確認下個月年假安排呀～', importance: 'high' },
+      { fromName: 'Miss Wong', fromEmail: 'wong.teacher@school.edu.hk', subject: '恭喜！你份專題報告攞咗滿分 🌟', preview: '做得非常好，構思好有創意，下堂會攞出嚟同全班同學分享！', importance: 'normal' },
+      { fromName: 'Mina Lam', fromEmail: 'mina.lam@studio.hk', subject: 'Book 到星期六 2:30 窗口位啦！', preview: '好彩仲有位！到時地鐵站 B 出口等，唔見不散！', importance: 'normal' },
+      { fromName: 'Library Bot', fromEmail: 'library@school.edu.hk', subject: '你預約嘅圖書已經到館可以領取', preview: '《可愛角色插畫設計入門》已留喺 1 樓櫃檯，請於 5 日內取書。', importance: 'normal' }
+    ];
+
+    const state = {
+      mode: 'demo',
+      emails: [...INITIAL_DEMO_EMAILS],
+      seenIds: new Set(INITIAL_DEMO_EMAILS.map(e => e.id)),
+      customChars: loadJSON(STORAGE_KEYS.CUSTOM_CHARS, {}),
+      outlookCfg: loadJSON(STORAGE_KEYS.OUTLOOK_CFG, { clientId: '', tenant: 'common', pollSeconds: 30 }),
+      outlookAuth: loadJSON(STORAGE_KEYS.OUTLOOK_AUTH, null),
+      soundEnabled: loadJSON(STORAGE_KEYS.SOUND, true),
+      theme: loadJSON(STORAGE_KEYS.THEME, 'light'),
+      activeSidebarTab: 'inbox',
+      searchQuery: '',
+      filterRead: 'all',
+      selectedSenderEmail: null,
+      excitedSenders: new Map(),
+      pollTimer: null,
+      simCounter: 100,
+      userProfile: null
+    };
+
+    function loadJSON(key, fallback) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
+    }
+    function saveJSON(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    }
+    function hashString(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return Math.abs(h);
+    }
+    function getCharacterForSender(emailAddr, fallbackName) {
+      const key = (emailAddr || 'unknown').toLowerCase();
+      const custom = state.customChars[key];
+      const defaultIdx = hashString(key) % SPECIES.length;
+      const speciesObj = SPECIES.find(s => s.id === custom?.speciesId) || SPECIES[defaultIdx];
+      return {
+        email: key,
+        nickname: custom?.nickname || fallbackName || key.split('@')[0],
+        speciesId: speciesObj.id,
+        speciesName: speciesObj.name,
+        role: custom?.role || speciesObj.defaultRole,
+        bg: speciesObj.bg,
+        accent: speciesObj.accent
+      };
+    }
+
+    function playSchoolChime(urgent = false) {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = urgent ? [659.25, 880, 659.25, 880] : [523.25, 659.25, 783.99, 1046.5];
+        const now = ctx.currentTime;
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.13 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.13);
+          osc.stop(now + idx * 0.13 + 0.38);
+        });
+      } catch {}
+    }
+
+    function formatRelativeTime(iso) {
+      const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+      if (diffSec < 60) return '剛剛';
+      const mins = Math.floor(diffSec / 60);
+      if (mins < 60) return `${mins} 分鐘前`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs} 小時前`;
+      const d = new Date(iso);
+      return `${d.getMonth() + 1}/${d.getDate()}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function getGroupedSenders() {
+      const map = new Map();
+      const sorted = [...state.emails].sort((a, b) => new Date(b.receivedAt) - new Date(a.receivedAt));
+      for (const em of sorted) {
+        const key = (em.fromEmail || 'unknown').toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, { char: getCharacterForSender(key, em.fromName), emails: [], unreadCount: 0, latestEmail: em, hasUrgentUnread: false });
+        }
+        const entry = map.get(key);
+        entry.emails.push(em);
+        if (!em.isRead) {
+          entry.unreadCount++;
+          if (em.importance === 'high') entry.hasUrgentUnread = true;
+        }
+      }
+      return [...map.values()].sort((a, b) => {
+        if (b.unreadCount !== a.unreadCount) return b.unreadCount - a.unreadCount;
+        return new Date(b.latestEmail.receivedAt) - new Date(a.latestEmail.receivedAt);
+      });
+    }
+
+    function notifyNewEmail(email) {
+      const char = getCharacterForSender(email.fromEmail, email.fromName);
+      const isUrgent = email.importance === 'high';
+      if (state.excitedSenders.has(char.email)) clearTimeout(state.excitedSenders.get(char.email));
+      const tid = setTimeout(() => { state.excitedSenders.delete(char.email); renderClassroom(); }, 12000);
+      state.excitedSenders.set(char.email, tid);
+
+      document.getElementById('chalkboardHeadline').textContent = `📣 ${char.speciesName}${char.role}（${char.nickname}）舉手交咗封新紙仔：「${email.subject}」`;
+      const soundBtn = document.getElementById('btnSound');
+      soundBtn.classList.remove('anim-bell');
+      void soundBtn.offsetWidth;
+      soundBtn.classList.add('anim-bell');
+      playSchoolChime(isUrgent);
+      showToast(char, email, isUrgent);
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(`${char.speciesName}${char.role} · ${char.nickname}`, { body: email.subject + '\n' + email.preview }); } catch {}
+      }
+    }
+
+    function showToast(char, email, isUrgent) {
+      const stack = document.getElementById('toastStack');
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `pointer-events-auto anim-toast text-left w-full p-2.5 rounded-2xl border shadow-xl flex items-center gap-2.5 cursor-pointer transition hover:scale-[1.01] ${
+        isUrgent ? 'bg-rose-50 border-rose-400 text-rose-950' : 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]'
+      }`;
+      card.innerHTML = `
+        <div class="w-11 h-11 rounded-xl shrink-0 p-0.5 border border-amber-300/70" style="background:${char.bg}">${renderAnimalSVG(char.speciesId, true)}</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-bold truncate">${isUrgent ? '⚡ ' : '✉️ '}${escapeHTML(char.nickname)}（${escapeHTML(char.role)}）</span>
+            <span class="text-xs opacity-70 shrink-0">剛剛</span>
+          </div>
+          <p class="text-xs font-semibold truncate mt-0.5">${escapeHTML(email.subject)}</p>
+          <p class="text-xs opacity-75 truncate">${escapeHTML(email.preview)}</p>
+        </div>
+      `;
+      card.addEventListener('click', () => { openSenderDetail(char.email); card.remove(); });
+      stack.prepend(card);
+      setTimeout(() => { card.style.opacity = '0'; card.style.transition = 'opacity 0.3s'; setTimeout(() => card.remove(), 320); }, 6500);
+    }
+
+    function renderClassroom() {
+      const grid = document.getElementById('classroomGrid');
+      const senders = getGroupedSenders().slice(0, 6);
+      if (senders.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-xs text-[var(--muted-foreground)]">課室暫時未有紙仔，試下撳右上角「模擬新郵件」或者連接 Outlook！</div>`;
+        return;
+      }
+      grid.innerHTML = senders.map((group, index) => {
+        const { char, unreadCount, latestEmail, hasUrgentUnread } = group;
+        const isExcited = unreadCount > 0 || state.excitedSenders.has(char.email);
+        const animDelay = (index * 0.35).toFixed(2);
+        const bubbleClass = hasUrgentUnread ? 'speech-bubble-urgent' : 'speech-bubble';
+        return `
+          <div class="relative flex flex-col items-center group pt-2">
+            ${unreadCount > 0 ? `
+              <button type="button" data-open-sender="${escapeHTML(char.email)}"
+                class="anim-bubble ${bubbleClass} absolute -top-9 left-1/2 -translate-x-1/2 z-20 w-[96%] max-w-[205px] px-2.5 py-1.5 rounded-xl text-left cursor-pointer transition hover:scale-[1.03]">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold truncate">${hasUrgentUnread ? '⚡ 急件！' : '💌 新電郵！'}</span>
+                  <span class="px-1.5 rounded-full text-xs font-bold ${hasUrgentUnread ? 'bg-rose-500 text-white' : 'bg-amber-500 text-white'}">+${unreadCount}</span>
+                </div>
+                <p class="text-xs font-medium truncate mt-0.5">${escapeHTML(latestEmail.subject)}</p>
+              </button>` : ''}
+            <button type="button" data-open-sender="${escapeHTML(char.email)}"
+              class="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center cursor-pointer focus:outline-none ${isExcited ? 'anim-excited' : 'anim-idle'}"
+              style="animation-delay: ${isExcited ? '0s' : animDelay + 's'}"
+              title="撳我睇 ${escapeHTML(char.nickname)} 嘅郵件">
+              ${isExcited ? `<span class="anim-sparkle absolute -top-1 -right-1 text-base pointer-events-none">${hasUrgentUnread ? '❗' : '✨'}</span>
+                <span class="anim-sparkle absolute top-2 -left-1 text-sm pointer-events-none" style="animation-delay:0.6s">✉️</span>` : ''}
+              ${renderAnimalSVG(char.speciesId, isExcited)}
+            </button>
+            <button type="button" data-open-sender="${escapeHTML(char.email)}"
+              class="wood-desk -mt-3 w-full max-w-[185px] rounded-xl px-2.5 py-2 text-center cursor-pointer transition group-hover:-translate-y-0.5 relative z-10">
+              <div class="bg-[#fffaf0] text-[#3a2819] rounded-md px-2 py-1 border border-[#cfa16a]/80 shadow-inner">
+                <div class="flex items-center justify-center gap-1">
+                  <span class="text-xs font-bold truncate">${escapeHTML(char.nickname)}</span>
+                  ${unreadCount > 0 ? `<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>` : ''}
+                </div>
+                <div class="text-xs text-[#7a5838] truncate">${escapeHTML(char.speciesName)} · ${escapeHTML(char.role)}</div>
+              </div>
+            </button>
+          </div>`;
+      }).join('');
+
+      grid.querySelectorAll('[data-open-sender]').forEach(btn => {
+        btn.addEventListener('click', () => openSenderDetail(btn.dataset.openSender));
+      });
+    }
+
+    function renderSidebar() {
+      const unreadTotal = state.emails.filter(e => !e.isRead).length;
+      document.getElementById('sidebarUnreadCount').textContent = unreadTotal;
+      document.getElementById('mobileUnreadCount').textContent = unreadTotal;
+      document.getElementById('chalkUnreadBadge').textContent = `未讀 ${unreadTotal}`;
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = [...state.emails]
+        .sort((a, b) => new Date(b.receivedAt) - new Date(a.receivedAt))
+        .filter(em => {
+          if (state.filterRead === 'unread' && em.isRead) return false;
+          if (!q) return true;
+          const char = getCharacterForSender(em.fromEmail, em.fromName);
+          return em.subject.toLowerCase().includes(q) || em.preview.toLowerCase().includes(q) ||
+                 em.fromName.toLowerCase().includes(q) || char.nickname.toLowerCase().includes(q) ||
+                 char.role.toLowerCase().includes(q);
+        });
+
+      const inboxEl = document.getElementById('inboxListView');
+      inboxEl.innerHTML = filtered.length === 0
+        ? `<div class="p-6 text-center text-xs text-[var(--muted-foreground)]">暫時搵唔到符合條件嘅郵件 🐾</div>`
+        : filtered.map(em => {
+            const char = getCharacterForSender(em.fromEmail, em.fromName);
+            return `
+              <button type="button" data-email-id="${escapeHTML(em.id)}" data-sender="${escapeHTML(char.email)}"
+                class="w-full text-left p-3 hover:bg-[var(--secondary)]/55 transition flex items-start gap-2.5 cursor-pointer ${!em.isRead ? 'bg-amber-500/10' : ''}">
+                <div class="w-10 h-10 rounded-xl shrink-0 p-0.5 border border-[var(--border)] relative" style="background:${char.bg}">
+                  ${renderAnimalSVG(char.speciesId, !em.isRead)}
+                  ${!em.isRead ? '<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-[var(--card)]"></span>' : ''}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-bold truncate">${escapeHTML(char.nickname)} <span class="font-normal text-[var(--muted-foreground)]">· ${escapeHTML(char.role)}</span></span>
+                    <span class="text-xs text-[var(--muted-foreground)] shrink-0">${formatRelativeTime(em.receivedAt)}</span>
+                  </div>
+                  <p class="text-xs ${!em.isRead ? 'font-bold' : 'font-medium opacity-85'} truncate mt-0.5">${em.importance === 'high' ? '⚡ ' : ''}${escapeHTML(em.subject)}</p>
+                  <p class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${escapeHTML(em.preview)}</p>
+                </div>
+              </button>`;
+          }).join('');
+
+      inboxEl.querySelectorAll('button[data-sender]').forEach(btn => {
+        btn.addEventListener('click', () => openSenderDetail(btn.dataset.sender, btn.dataset.emailId));
+      });
+
+      const rosterEl = document.getElementById('rosterListView');
+      const senders = getGroupedSenders().filter(g => !q || g.char.nickname.toLowerCase().includes(q) || g.char.email.includes(q) || g.char.role.includes(q));
+      rosterEl.innerHTML = senders.map(({ char, emails, unreadCount }) => `
+        <div class="p-3 flex items-center justify-between gap-2.5 hover:bg-[var(--secondary)]/40 transition">
+          <button type="button" data-open-roster="${escapeHTML(char.email)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer">
+            <div class="w-11 h-11 rounded-xl shrink-0 p-0.5 border border-[var(--border)]" style="background:${char.bg}">${renderAnimalSVG(char.speciesId, unreadCount > 0)}</div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${escapeHTML(char.nickname)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] truncate">${escapeHTML(char.speciesName)} · ${escapeHTML(char.role)} (${emails.length} 封信)</div>
+            </div>
+          </button>
+          <button type="button" data-edit-roster="${escapeHTML(char.email)}" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs hover:bg-[var(--secondary)] shrink-0 cursor-pointer">🎨 改造型</button>
+        </div>`).join('');
+
+      rosterEl.querySelectorAll('[data-open-roster]').forEach(b => b.addEventListener('click', () => openSenderDetail(b.dataset.openRoster)));
+      rosterEl.querySelectorAll('[data-edit-roster]').forEach(b => b.addEventListener('click', () => openSenderDetail(b.dataset.editRoster, null, true)));
+    }
+
+    function openSenderDetail(senderEmail, focusEmailId = null, openCustomizer = false) {
+      state.selectedSenderEmail = senderEmail.toLowerCase();
+      const senderEmails = state.emails.filter(e => (e.fromEmail || '').toLowerCase() === state.selectedSenderEmail)
+        .sort((a, b) => new Date(b.receivedAt) - new Date(a.receivedAt));
+      const fallbackName = senderEmails[0]?.fromName || senderEmail.split('@')[0];
+      const char = getCharacterForSender(state.selectedSenderEmail, fallbackName);
+
+      let changed = false;
+      senderEmails.forEach(em => { if (!em.isRead) { em.isRead = true; changed = true; } });
+      if (changed) { state.excitedSenders.delete(char.email); renderAll(); }
+
+      document.getElementById('detailAvatar').style.background = char.bg;
+      document.getElementById('detailAvatar').innerHTML = renderAnimalSVG(char.speciesId, false);
+      document.getElementById('detailName').textContent = char.nickname;
+      document.getElementById('detailRoleBadge').textContent = `${char.speciesName} · ${char.role}`;
+      document.getElementById('detailEmail').textContent = char.email;
+
+      const bodyEl = document.getElementById('detailEmailsBody');
+      bodyEl.innerHTML = senderEmails.map(em => `
+        <article class="rounded-xl border ${em.id === focusEmailId ? 'border-[var(--primary)] ring-1 ring-[var(--primary)]/30' : 'border-[var(--border)]'} bg-[var(--background)] p-3.5 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-bold leading-snug">${em.importance === 'high' ? '⚡ ' : ''}${escapeHTML(em.subject)}</h3>
+            <span class="text-xs text-[var(--muted-foreground)] shrink-0">${formatRelativeTime(em.receivedAt)}</span>
+          </div>
+          <p class="text-xs opacity-90 whitespace-pre-line leading-relaxed">${escapeHTML(em.body || em.preview)}</p>
+          <div class="flex items-center justify-between pt-1.5 border-t border-[var(--border)]/60">
+            <button type="button" data-toggle-unread="${escapeHTML(em.id)}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">標記為未讀（令動物再舉手通知）</button>
+            ${em.webLink ? `<a href="${escapeHTML(em.webLink)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-[var(--link)] hover:underline">喺 Outlook 開啟 ↗</a>` : ''}
+          </div>
+        </article>`).join('');
+
+      bodyEl.querySelectorAll('[data-toggle-unread]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = state.emails.find(e => e.id === btn.dataset.toggleUnread);
+          if (target) { target.isRead = false; closeDetailModal(); renderAll(); }
+        });
+      });
+
+      setupCustomizerForm(char);
+      document.getElementById('customizerPanel').classList.toggle('hidden', !openCustomizer);
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    let pendingSpeciesId = 'shiba';
+    function setupCustomizerForm(char) {
+      pendingSpeciesId = char.speciesId;
+      document.getElementById('customNickname').value = char.nickname;
+      document.getElementById('customRole').innerHTML = SCHOOL_ROLES.map(r => `<option value="${r}" ${r === char.role ? 'selected' : ''}>${r}</option>`).join('');
+      const picker = document.getElementById('speciesPicker');
+      const renderPicker = () => {
+        picker.innerHTML = SPECIES.map(sp => `
+          <button type="button" data-pick-sp="${sp.id}"
+            class="p-1.5 rounded-xl border text-center transition cursor-pointer flex flex-col items-center gap-0.5 ${
+              sp.id === pendingSpeciesId ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/35 bg-[var(--secondary)]' : 'border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]/50'
+            }">
+            <div class="w-10 h-10">${renderAnimalSVG(sp.id, false)}</div>
+            <span class="text-xs font-medium">${sp.name}</span>
+          </button>`).join('');
+        picker.querySelectorAll('[data-pick-sp]').forEach(b => b.addEventListener('click', () => { pendingSpeciesId = b.dataset.pickSp; renderPicker(); }));
+      };
+      renderPicker();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+      state.selectedSenderEmail = null;
+    }
+
+    function simulateIncomingEmail(forceUrgent = false) {
+      const sample = SIMULATED_INCOMING_POOL[state.simCounter % SIMULATED_INCOMING_POOL.length];
+      state.simCounter++;
+      const newEmail = {
+        id: `sim-${Date.now()}-${state.simCounter}`,
+        fromName: sample.fromName,
+        fromEmail: sample.fromEmail,
+        subject: forceUrgent ? `【緊急通知】${sample.subject}` : sample.subject,
+        preview: sample.preview,
+        body: `${sample.preview}\n\n（模擬測試郵件，連接 Outlook 後將即時顯示真實郵件內容。）`,
+        receivedAt: new Date().toISOString(),
+        isRead: false,
+        importance: forceUrgent ? 'high' : sample.importance,
+        webLink: ''
+      };
+      state.emails.unshift(newEmail);
+      state.seenIds.add(newEmail.id);
+      renderAll();
+      notifyNewEmail(newEmail);
+    }
+
+    // Microsoft Outlook OAuth 2.0 PKCE + Microsoft Graph API
+    function getRedirectUri() {
+      return window.location.origin + window.location.pathname;
+    }
+    function base64UrlEncode(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let bin = '';
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    async function generatePKCE() {
+      const randomBytes = new Uint8Array(32);
+      crypto.getRandomValues(randomBytes);
+      const verifier = base64UrlEncode(randomBytes);
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+      return { verifier, challenge: base64UrlEncode(digest) };
+    }
+
+    async function startMicrosoftOAuth() {
+      const errEl = document.getElementById('oauthErrorMsg');
+      errEl.classList.add('hidden');
+      const clientId = document.getElementById('inputClientId').value.trim();
+      const tenant = document.getElementById('inputTenant').value;
+      if (!clientId) {
+        errEl.textContent = '請先貼上你嘅 Azure Application (Client) ID！';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      state.outlookCfg.clientId = clientId;
+      state.outlookCfg.tenant = tenant;
+      saveJSON(STORAGE_KEYS.OUTLOOK_CFG, state.outlookCfg);
+
+      const { verifier, challenge } = await generatePKCE();
+      const csrfState = base64UrlEncode(crypto.getRandomValues(new Uint8Array(16)));
+      const redirectUri = getRedirectUri();
+      sessionStorage.setItem(STORAGE_KEYS.PKCE_STATE, JSON.stringify({ verifier, csrfState, redirectUri, clientId, tenant }));
+
+      const params = new URLSearchParams({
+        client_id: clientId,
+        response_type: 'code',
+        redirect_uri: redirectUri,
+        response_mode: 'query',
+        scope: 'openid profile email offline_access Mail.Read',
+        code_challenge: challenge,
+        code_challenge_method: 'S256',
+        state: csrfState,
+        prompt: 'select_account'
+      });
+      window.location.href = `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/authorize?${params.toString()}`;
+    }
+
+    async function handleOAuthCallbackIfPresent() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const code = urlParams.get('code');
+      const returnedState = urlParams.get('state');
+      const error = urlParams.get('error_description') || urlParams.get('error');
+      if (error) {
+        alert('Microsoft 登入失敗：' + error);
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
+      if (!code) return;
+
+      const savedRaw = sessionStorage.getItem(STORAGE_KEYS.PKCE_STATE);
+      sessionStorage.removeItem(STORAGE_KEYS.PKCE_STATE);
+      window.history.replaceState({}, document.title, window.location.pathname);
+      if (!savedRaw) return;
+      const saved = JSON.parse(savedRaw);
+      if (saved.csrfState !== returnedState) return;
+
+      try {
+        const body = new URLSearchParams({
+          client_id: saved.clientId,
+          scope: 'openid profile email offline_access Mail.Read',
+          code,
+          redirect_uri: saved.redirectUri,
+          grant_type: 'authorization_code',
+          code_verifier: saved.verifier
+        });
+        const res = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(saved.tenant)}/oauth2/v2.0/token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body
+        });
+        const data = await res.json();
+        if (!res.ok || !data.access_token) throw new Error(data.error_description || '換取 Token 失敗');
+
+        state.outlookAuth = {
+          accessToken: data.access_token,
+          refreshToken: data.refresh_token || null,
+          expiresAt: Date.now() + (data.expires_in || 3500) * 1000,
+          tenant: saved.tenant,
+          clientId: saved.clientId
+        };
+        saveJSON(STORAGE_KEYS.OUTLOOK_AUTH, state.outlookAuth);
+        await activateOutlookConnection(true);
+      } catch (e) {
+        alert('完成 Outlook 授權時出錯：' + e.message);
+      }
+    }
+
+    async function refreshAccessTokenIfNeeded() {
+      if (!state.outlookAuth) return null;
+      if (Date.now() < state.outlookAuth.expiresAt - 60000) return state.outlookAuth.accessToken;
+      if (!state.outlookAuth.refreshToken || !state.outlookAuth.clientId) return state.outlookAuth.accessToken;
+
+      const body = new URLSearchParams({
+        client_id: state.outlookAuth.clientId,
+        scope: 'openid profile email offline_access Mail.Read',
+        refresh_token: state.outlookAuth.refreshToken,
+        grant_type: 'refresh_token'
+      });
+      const res = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(state.outlookAuth.tenant || 'common')}/oauth2/v2.0/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body
+      });
+      const data = await res.json();
+      if (!res.ok || !data.access_token) throw new Error('Outlook 登入已過期，請重新登入');
+      state.outlookAuth.accessToken = data.access_token;
+      if (data.refresh_token) state.outlookAuth.refreshToken = data.refresh_token;
+      state.outlookAuth.expiresAt = Date.now() + (data.expires_in || 3500) * 1000;
+      saveJSON(STORAGE_KEYS.OUTLOOK_AUTH, state.outlookAuth);
+      return state.outlookAuth.accessToken;
+    }
+
+    async function fetchOutlookMessages(isInitial = false) {
+      const token = await refreshAccessTokenIfNeeded();
+      if (!token) throw new Error('未有有效嘅 Outlook Token');
+
+      if (!state.userProfile) {
+        try {
+          const meRes = await fetch('https://graph.microsoft.com/v1.0/me?$select=displayName,mail,userPrincipalName', {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (meRes.ok) state.userProfile = await meRes.json();
+        } catch {}
+      }
+
+      const url = 'https://graph.microsoft.com/v1.0/me/mailFolders/Inbox/messages?$top=25&$orderby=receivedDateTime%20desc&$select=id,subject,bodyPreview,from,receivedDateTime,isRead,importance,webLink';
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const mapped = (data.value || []).map(m => ({
+        id: m.id,
+        fromName: m.from?.emailAddress?.name || m.from?.emailAddress?.address || '未知寄件人',
+        fromEmail: m.from?.emailAddress?.address || 'unknown@outlook.com',
+        subject: m.subject || '(無主旨)',
+        preview: m.bodyPreview || '',
+        body: m.bodyPreview || '',
+        receivedAt: m.receivedDateTime,
+        isRead: !!m.isRead,
+        importance: m.importance || 'normal',
+        webLink: m.webLink || ''
+      }));
+
+      const newlyArrived = [];
+      if (isInitial) {
+        state.seenIds = new Set(mapped.map(e => e.id));
+      } else {
+        for (const em of mapped) {
+          if (!state.seenIds.has(em.id)) {
+            state.seenIds.add(em.id);
+            if (!em.isRead) newlyArrived.push(em);
+          }
+        }
+      }
+
+      state.emails = mapped;
+      renderAll();
+      newlyArrived.reverse().forEach(em => notifyNewEmail(em));
+
+      const nowStr = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('pollStatusText').textContent = `上次同步 ${nowStr}`;
+    }
+
+    async function activateOutlookConnection(isInitial = false) {
+      state.mode = 'outlook';
+      await fetchOutlookMessages(isInitial);
+      updateConnectionUI();
+      startPolling();
+      document.getElementById('outlookModal').classList.add('hidden');
+    }
+
+    function startPolling() {
+      stopPolling();
+      if (state.mode !== 'outlook') return;
+      const ms = Math.max(15, Number(state.outlookCfg.pollSeconds) || 30) * 1000;
+      state.pollTimer = setInterval(() => {
+        fetchOutlookMessages(false).catch(err => {
+          document.getElementById('pollStatusText').textContent = '同步受阻：' + err.message;
+        });
+      }, ms);
+    }
+
+    function stopPolling() {
+      if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+    }
+
+    function disconnectOutlook() {
+      stopPolling();
+      state.mode = 'demo';
+      state.outlookAuth = null;
+      state.userProfile = null;
+      localStorage.removeItem(STORAGE_KEYS.OUTLOOK_AUTH);
+      state.emails = [...INITIAL_DEMO_EMAILS];
+      state.seenIds = new Set(state.emails.map(e => e.id));
+      updateConnectionUI();
+      renderAll();
+    }
+
+    function updateConnectionUI() {
+      const dot = document.getElementById('connectionDot');
+      const label = document.getElementById('connectionLabel');
+      const sub = document.getElementById('accountSubtitle');
+      const btnText = document.getElementById('btnOutlookConnectText');
+      const disconnectBtn = document.getElementById('btnDisconnectOutlook');
+      const hint = document.getElementById('outlookHintText');
+
+      if (state.mode === 'outlook') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        label.textContent = '已連 Outlook';
+        const mail = state.userProfile?.mail || state.userProfile?.userPrincipalName || 'Outlook 收件箱';
+        sub.textContent = `即時同步中：${mail}`;
+        btnText.textContent = 'Outlook 設定';
+        disconnectBtn.classList.remove('hidden');
+        hint.textContent = `已連接 ${mail}，每 ${state.outlookCfg.pollSeconds || 30} 秒自動檢查新郵件並由對應動物同學通知你。`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        label.textContent = 'Demo 課室';
+        sub.textContent = '將 Outlook 寄件人變成可愛動物師生，新郵件即刻彈出通知';
+        btnText.textContent = '連接 Outlook';
+        disconnectBtn.classList.add('hidden');
+        document.getElementById('pollStatusText').textContent = '模擬模式';
+        hint.textContent = '按上方「連接 Outlook」即可透過 Microsoft Graph OAuth 2.0 連接你嘅真實 Outlook / Hotmail / Microsoft 365 收件箱！';
+      }
+    }
+
+    function applyTheme(t) {
+      state.theme = t;
+      saveJSON(STORAGE_KEYS.THEME, t);
+      document.documentElement.classList.toggle('dark', t === 'dark');
+      document.documentElement.classList.toggle('light', t !== 'dark');
+      document.getElementById('btnTheme').textContent = t === 'dark' ? '🌙' : '☀️';
+    }
+
+    function renderAll() { renderClassroom(); renderSidebar(); }
+    function updateSchoolClock() {
+      document.getElementById('schoolClock').textContent = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function bindEvents() {
+      document.getElementById('btnSimulate').addEventListener('click', () => simulateIncomingEmail(false));
+      document.getElementById('btnAddDemoUrgent').addEventListener('click', () => simulateIncomingEmail(true));
+      document.getElementById('btnMarkAllRead').addEventListener('click', () => {
+        state.emails.forEach(e => e.isRead = true);
+        state.excitedSenders.clear();
+        renderAll();
+      });
+      document.getElementById('btnSound').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveJSON(STORAGE_KEYS.SOUND, state.soundEnabled);
+        document.getElementById('btnSound').textContent = state.soundEnabled ? '🔔' : '🔇';
+        if (state.soundEnabled) playSchoolChime(false);
+      });
+      document.getElementById('btnTheme').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+      document.getElementById('btnRefresh').addEventListener('click', async () => {
+        if (state.mode === 'outlook') {
+          try { await fetchOutlookMessages(false); } catch (e) { alert('檢查 Outlook 郵件失敗：' + e.message); }
+        } else {
+          simulateIncomingEmail(false);
+        }
+      });
+
+      const setSidebarTab = (tab) => {
+        state.activeSidebarTab = tab;
+        document.getElementById('inboxListView').classList.toggle('hidden', tab !== 'inbox');
+        document.getElementById('rosterListView').classList.toggle('hidden', tab !== 'roster');
+        document.getElementById('tabInbox').className = tab === 'inbox'
+          ? 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-sm transition cursor-pointer'
+          : 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer';
+        document.getElementById('tabRoster').className = tab === 'roster'
+          ? 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-sm transition cursor-pointer'
+          : 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer';
+      };
+      document.getElementById('tabInbox').addEventListener('click', () => setSidebarTab('inbox'));
+      document.getElementById('tabRoster').addEventListener('click', () => setSidebarTab('roster'));
+
+      document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.mobileTab;
+          document.querySelectorAll('.mobile-tab-btn').forEach(b => {
+            b.className = b.dataset.mobileTab === tab
+              ? 'mobile-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'mobile-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:bg-[var(--secondary)]';
+          });
+          const pClass = document.getElementById('panelClassroom');
+          const pSide = document.getElementById('panelSidebar');
+          if (tab === 'classroom') { pClass.classList.remove('hidden'); pSide.classList.add('hidden', 'lg:flex'); }
+          else { pClass.classList.add('hidden', 'lg:flex'); pSide.classList.remove('hidden'); setSidebarTab(tab === 'roster' ? 'roster' : 'inbox'); }
+        });
+      });
+
+      document.getElementById('searchInput').addEventListener('input', e => { state.searchQuery = e.target.value; renderSidebar(); });
+      document.getElementById('filterRead').addEventListener('change', e => { state.filterRead = e.target.value; renderSidebar(); });
+
+      document.getElementById('btnCloseDetail').addEventListener('click', closeDetailModal);
+      document.getElementById('detailModal').addEventListener('click', e => { if (e.target.id === 'detailModal') closeDetailModal(); });
+      document.getElementById('btnCustomizeChar').addEventListener('click', () => document.getElementById('customizerPanel').classList.toggle('hidden'));
+      document.getElementById('btnCancelCustom').addEventListener('click', () => document.getElementById('customizerPanel').classList.add('hidden'));
+      document.getElementById('btnSaveCustom').addEventListener('click', () => {
+        if (!state.selectedSenderEmail) return;
+        state.customChars[state.selectedSenderEmail] = {
+          speciesId: pendingSpeciesId,
+          nickname: document.getElementById('customNickname').value.trim() || state.selectedSenderEmail.split('@')[0],
+          role: document.getElementById('customRole').value
+        };
+        saveJSON(STORAGE_KEYS.CUSTOM_CHARS, state.customChars);
+        renderAll();
+        openSenderDetail(state.selectedSenderEmail, null, false);
+      });
+
+      document.getElementById('btnOutlookConnect').addEventListener('click', () => {
+        document.getElementById('redirectUriDisplay').value = getRedirectUri();
+        document.getElementById('inputClientId').value = state.outlookCfg.clientId || '';
+        document.getElementById('inputTenant').value = state.outlookCfg.tenant || 'common';
+        document.getElementById('inputPollInterval').value = String(state.outlookCfg.pollSeconds || 30);
+        document.getElementById('outlookModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseOutlook').addEventListener('click', () => document.getElementById('outlookModal').classList.add('hidden'));
+      document.getElementById('outlookModal').addEventListener('click', e => { if (e.target.id === 'outlookModal') document.getElementById('outlookModal').classList.add('hidden'); });
+
+      document.querySelectorAll('.ol-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.olTab;
+          document.querySelectorAll('.ol-tab-btn').forEach(b => {
+            b.className = b.dataset.olTab === t
+              ? 'ol-tab-btn pb-2 px-2 text-xs font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)] cursor-pointer'
+              : 'ol-tab-btn pb-2 px-2 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] cursor-pointer';
+          });
+          document.getElementById('olPaneOauth').classList.toggle('hidden', t !== 'oauth');
+          document.getElementById('olPaneToken').classList.toggle('hidden', t !== 'token');
+          document.getElementById('olPaneSettings').classList.toggle('hidden', t !== 'settings');
+        });
+      });
+
+      document.getElementById('btnCopyRedirect').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById('redirectUriDisplay').value);
+          document.getElementById('btnCopyRedirect').textContent = '已複製 ✓';
+          setTimeout(() => document.getElementById('btnCopyRedirect').textContent = '複製', 1500);
+        } catch {}
+      });
+
+      document.getElementById('btnStartOAuth').addEventListener('click', startMicrosoftOAuth);
+      document.getElementById('btnDisconnectOutlook').addEventListener('click', () => { disconnectOutlook(); document.getElementById('outlookModal').classList.add('hidden'); });
+
+      document.getElementById('btnConnectToken').addEventListener('click', async () => {
+        const errEl = document.getElementById('tokenErrorMsg');
+        errEl.classList.add('hidden');
+        const token = document.getElementById('inputManualToken').value.trim().replace(/^Bearer\s+/i, '');
+        if (!token) { errEl.textContent = '請先貼上 Access Token！'; errEl.classList.remove('hidden'); return; }
+        state.outlookAuth = { accessToken: token, refreshToken: null, expiresAt: Date.now() + 55 * 60000 };
+        saveJSON(STORAGE_KEYS.OUTLOOK_AUTH, state.outlookAuth);
+        try { await activateOutlookConnection(true); }
+        catch (e) { state.mode = 'demo'; errEl.textContent = `連線失敗：${e.message}`; errEl.classList.remove('hidden'); }
+      });
+
+      document.getElementById('inputPollInterval').addEventListener('change', e => {
+        state.outlookCfg.pollSeconds = Number(e.target.value) || 30;
+        saveJSON(STORAGE_KEYS.OUTLOOK_CFG, state.outlookCfg);
+        if (state.mode === 'outlook') startPolling();
+      });
+
+      document.getElementById('btnRequestNotif').addEventListener('click', async () => {
+        if (!('Notification' in window)) { alert('瀏覽器未支援系統桌面通知。'); return; }
+        const perm = await Notification.requestPermission();
+        document.getElementById('btnRequestNotif').textContent = perm === 'granted' ? '已開啟 ✓' : '未授權';
+      });
+
+      document.getElementById('btnSwitchDemo').addEventListener('click', () => { disconnectOutlook(); document.getElementById('outlookModal').classList.add('hidden'); });
+    }
+
+    async function init() {
+      applyTheme(state.theme);
+      document.getElementById('btnSound').textContent = state.soundEnabled ? '🔔' : '🔇';
+      if (window.innerWidth < 1024) document.getElementById('panelSidebar').classList.add('hidden', 'lg:flex');
+      updateSchoolClock();
+      setInterval(updateSchoolClock, 15000);
+      bindEvents();
+      updateConnectionUI();
+      renderAll();
+
+      await handleOAuthCallbackIfPresent();
+      if (state.outlookAuth && state.outlookAuth.accessToken && state.mode !== 'outlook') {
+        try { await activateOutlookConnection(true); } catch { updateConnectionUI(); }
+      }
+    }
+
+    init();
+
+    // Register Service Worker for installable mobile PWA (iOS / Android)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
